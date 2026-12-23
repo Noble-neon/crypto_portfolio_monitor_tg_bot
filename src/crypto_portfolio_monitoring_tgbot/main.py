@@ -31,13 +31,16 @@ def handle_start(message):
 
 @bot.message_handler(commands=["add"])
 def handle_add(message):
-    user_id = message.from_user.id
-    args = message.text.split()[1:]
+    try:
+        _, asset, amount, price = message.text.split()
+        amount, price = float(amount), float(price)
 
-    asset = args[0]
-    amount = args[1]
-    price = args[2]
-    db_m.add_asset(user_id, asset, amount, price)
+    except ValueError:
+        bot.reply_to(message, "Usage: /add <asset> <amount> <price>")
+        return
+
+    db_m.add_asset(message.from_user.id, asset.upper(), amount, price)
+    bot.reply_to(message, f"Added {amount} {asset.upper()} at {price}")
 
 
 bot.infinity_polling()
