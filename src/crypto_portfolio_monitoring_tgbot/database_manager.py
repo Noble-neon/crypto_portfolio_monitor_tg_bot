@@ -41,9 +41,6 @@ def create_table_holdings():
 def add_asset(tg_id, asset, amount, price):
     with closing(sqlite3.connect(db_path)) as conn, conn:
         conn.execute("""
-        INSERT INTO assets(telegram_id, asset, amount, price) VALUES (?,?,?,?)""",
+        INSERT INTO holdings(telegram_id, asset, amount, price) VALUES (?,?,?,?)""",
                      (tg_id, asset, amount, price),
                      )
-
-
-

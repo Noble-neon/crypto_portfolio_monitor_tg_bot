@@ -22,26 +22,23 @@ def handle_start(message):
     user_id = message.from_user.id
     first_name = message.from_user.first_name or "there"
 
-    db_m.add_user(chat_id, first_name)           #add to table
+    db_m.add_user(user_id, first_name)           #add to table
 
     bot.send_message(chat_id, f"Welcome, {first_name}! Your user ID is {user_id}. Added you to database!")
 
 
 
 
-# for now a dict will store the assets
-
-PORTFOLIO = {}      # "asset": [amount, price]
-
 @bot.message_handler(commands=["add"])
 def handle_add(message):
+    user_id = message.from_user.id
     args = message.text.split()[1:]
 
-    asset = args[1]
-    amount = args[2]
-    price = args[3]
+    asset = args[0]
+    amount = args[1]
+    price = args[2]
+    db_m.add_asset(user_id, asset, amount, price)
 
-    PORTFOLIO[asset] = PORTFOLIO.get(asset, (0, 0))
 
 bot.infinity_polling()
 """@bot.message_handler(content_types=["text"])
