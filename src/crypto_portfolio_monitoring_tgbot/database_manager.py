@@ -45,13 +45,20 @@ def add_asset(tg_id, asset, amount, price):
                      (tg_id, asset, amount, price),
                      )
 
-def remove_asset(tg_id, asset, buy_id=None):
-    query = "DELETE FROM holdings WHERE telegram_id = ? AND asset = ?"
-    params = [tg_id, asset]
 
-    if buy_id is not None:
-        query += " AND id = ?"
-        params.append(buy_id)
+def get_positions_sql(message):
+    with closing(sqlite3.connect(db_path)) as conn:
+        rows = conn.execute(
+            "SELECT id, asset, amount, price FROM holdings WHERE telegram_id = ?",
+            (message.from_user.id,),
+        ).fetchall()
+    return rows
 
+
+def delete_position_sql(call, buy_id):
     with closing(sqlite3.connect(db_path)) as conn, conn:
-        return conn.execute(query, params).rowcount  # rows deleted
+        deleted = conn.execute(
+            "DELETE FROM holdings WHERE id = ? AND telegram_id = ?",
+            (buy_id, call.from_user.id),
+        ).rowcount
+        return deleted

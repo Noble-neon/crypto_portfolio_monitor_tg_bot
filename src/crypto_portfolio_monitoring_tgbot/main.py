@@ -1,9 +1,9 @@
 import os
-from asyncio import print_call_graph
+from contextlib import closing
 
 from dotenv import load_dotenv
 import telebot
-
+from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import database_manager as db_m
 
 load_dotenv()
@@ -45,37 +45,32 @@ def handle_add(message):
     bot.reply_to(message, f"Added {amount} {asset.upper()} at {price}")
 
 
-
 @bot.message_handler(commands=["remove"])
-def handle_remove(message):
-    try:
-        txt =  message.text.split()
-        asset = txt[1]
-        amount = txt[2]
+def show_positions(message):
+    rows = db_m.get_positions_sql(message)
 
-        try:
-            price = txt[3]
-            price = float(price)
-        except IndexError:
-            price = None
-
-        amount = float(amount)
-    except ValueError:
-        bot.reply_to(message, "Usage: /remove <asset> <amount> <price>")
+    if not rows:
+        bot.send_message(message.chat.id, "You have no positions.")
         return
-    db_m.remove_asset(message.from_user.id, asset.upper(), amount)
-    bot.reply_to(message, f"Removed {amount} {asset.upper()} at {price} from portfolio")
 
-db_m.print_all_users()
-bot.infinity_polling()
-"""@bot.message_handler(content_types=["text"])
-def handle_text(message):
-    # Quote the user's original message
-    bot.reply_to(message, f"You wrote: {message.text}")
+    keyboard = InlineKeyboardMarkup()
+    for buy_id, asset, amount, price in rows:
+        keyboard.add(InlineKeyboardButton(
+            f"{asset}: {amount}, {price}",
+            callback_data=f'rm:{buy_id}',
+        ))
+    bot.send_message(message.chat.id, "Which one to remove?", reply_markup=keyboard)
 
-    # Safer formatting with HTML instead of Markdown
-    html_text = (
-        f"<b>User:</b> {message.from_user.first_name}\n"
-        f"<b>Type:</b> <code>{message.content_type}</code>"
+@bot.callback_query_handler(func=lambda call: call.data.startswith('rm:'))
+def remove_position(call):
+    buy_id = int(call.data.split(":")[1])
+    deleted = db_m.delete_position_sql(call, buy_id)
+
+    bot.answer_callback_query(call.id)
+    bot.edit_message_text(
+        "Removed." if deleted else "That position no longer exists.",
+        call.message.chat.id,
+        call.message.message_id,
     )
-    bot.send_message(message.chat.id, html_text, parse_mode="HTML")"""
+
+bot.infinity_polling()
