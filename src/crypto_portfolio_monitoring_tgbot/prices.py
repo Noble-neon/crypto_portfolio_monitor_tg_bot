@@ -2,11 +2,12 @@ import os
 import requests
 
 def search_coins(text):
+    # overall this function searches for the best matching coin symbols, through coingecko api
     query = text.strip()
     if not query:
         return []
 
-    api_key = os.getenv('CG_API_COIN', '').strip()
+    api_key = os.getenv('CG_API', '').strip()
 
     base_url = "https://api.coingecko.com/api/v3/search"
     header_name = "x-cg-demo-api-key"

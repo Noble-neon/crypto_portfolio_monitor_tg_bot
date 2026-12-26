@@ -6,6 +6,7 @@ import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import database_manager as db_m
 import  html
+import prices
 
 load_dotenv()
 API_TOKEN = os.environ["API_TOKEN"]
@@ -37,13 +38,24 @@ def handle_add(message):
     try:
         _, asset, amount, price = message.text.split()
         amount, price = float(amount), float(price)
-
     except ValueError:
         bot.reply_to(message, "Usage: /add <asset> <amount> <price>")
         return
 
-    db_m.add_asset(message.from_user.id, asset.upper(), amount, price)
-    bot.reply_to(message, f"Added {amount} {asset.upper()} at {price}")
+    coins = prices.search_coins(asset)
+    print(coins)
+    if coins is None:   # the request failed
+        bot.reply_to(message, "Price service is unavailable, try again in a minute.")
+        return
+
+    coin = next((c for c in coins if c["symbol"].lower() == asset.lower()), None)
+    if coin is None:    # no exact symbol match
+        bot.reply_to(message, "Coin not found, use its symbol (e.g. BTC).")
+        return
+
+    symbol = coin["symbol"].upper()
+    db_m.add_asset(message.from_user.id, symbol, amount, price)
+    bot.reply_to(message, f"Added {amount} {symbol} at {price}")
 
 
 @bot.message_handler(commands=["remove"])

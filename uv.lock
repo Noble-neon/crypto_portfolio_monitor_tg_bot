@@ -217,6 +217,7 @@ source = { editable = "." }
 dependencies = [
     { name = "pytelegrambotapi" },
     { name = "python-dotenv" },
+    { name = "requests" },
     { name = "yfinance" },
 ]
 
@@ -224,6 +225,7 @@ dependencies = [
 requires-dist = [
     { name = "pytelegrambotapi", specifier = ">=4.38.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "requests", specifier = ">=2.34.2" },
     { name = "yfinance", specifier = ">=1.9.0" },
 ]
 
