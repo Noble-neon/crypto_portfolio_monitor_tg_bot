@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import database_manager as db_m
+import  html
 
 load_dotenv()
 API_TOKEN = os.environ["API_TOKEN"]
@@ -46,7 +47,7 @@ def handle_add(message):
 
 
 @bot.message_handler(commands=["remove"])
-def show_positions(message):
+def show_positions_for_remove_call(message):
     rows = db_m.get_positions_sql(message)
 
     if not rows:
@@ -72,5 +73,22 @@ def remove_position(call):
         call.message.chat.id,
         call.message.message_id,
     )
+
+@bot.message_handler(commands=["show"])
+def show_positions(message):
+    rows = db_m.get_positions_sql(message)
+
+    if not rows:
+        bot.send_message(message.chat.id, "You have no positions.")
+        return
+
+    lines = ["<b>Positions</b>"]
+
+    for buy_id, asset, amount, price in rows:
+        safe_asset = html.escape(str(asset))
+        lines.append(f"<code>{safe_asset}</code>  {amount}  at {price}")
+
+    bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
+
 
 bot.infinity_polling()
