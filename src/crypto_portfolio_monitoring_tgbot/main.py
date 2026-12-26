@@ -1,12 +1,11 @@
 import os
-from contextlib import closing
-
 from dotenv import load_dotenv
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import database_manager as db_m
 import  html
 import prices
+from math import inf
 
 load_dotenv()
 API_TOKEN = os.environ["API_TOKEN"]
@@ -31,13 +30,14 @@ def handle_start(message):
     bot.send_message(chat_id, f"Welcome, {first_name}! Your user ID is {user_id}. Added you to database!")
 
 
-
-
 @bot.message_handler(commands=["add"])
 def handle_add(message):
     try:
         _, asset, amount, price = message.text.split()
         amount, price = float(amount), float(price)
+        if not (0 < amount < inf and 0 < price < inf):
+            bot.reply_to(message, "Invalid input")
+            raise ValueError
     except ValueError:
         bot.reply_to(message, "Usage: /add <asset> <amount> <price>")
         return
@@ -80,6 +80,8 @@ def show_positions_for_remove_call(message):
         ))
     bot.send_message(message.chat.id, "Which one to remove?", reply_markup=keyboard)
 
+
+
 @bot.callback_query_handler(func=lambda call: call.data.startswith('rm:'))
 def remove_position(call):
     buy_id = int(call.data.split(":")[1])
@@ -91,6 +93,8 @@ def remove_position(call):
         call.message.chat.id,
         call.message.message_id,
     )
+
+
 
 @bot.message_handler(commands=["show"])
 def show_positions(message):
