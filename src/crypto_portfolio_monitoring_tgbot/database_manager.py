@@ -32,24 +32,25 @@ def create_table_holdings():
         CREATE TABLE IF NOT EXISTS holdings (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             telegram_id INTEGER NOT NULL REFERENCES users(telegram_id) ON DELETE CASCADE,
-            asset TEXT NOT NULL,
+            coin_id TEXT NOT NULL,
+            ticker TEXT NOT NULL,
             amount REAL NOT NULL,
             price REAL NOT NULL
             )
             """)
 
-def add_asset(tg_id, asset, amount, price):
+def add_asset(tg_id, coin_id, ticker, amount, price):
     with closing(sqlite3.connect(db_path)) as conn, conn:
         conn.execute("""
-        INSERT INTO holdings(telegram_id, asset, amount, price) VALUES (?,?,?,?)""",
-                     (tg_id, asset, amount, price),
+        INSERT INTO holdings(telegram_id, coin_id, ticker, amount, price) VALUES (?,?,?,?,?)""",
+                     (tg_id, coin_id, ticker, amount, price),
                      )
 
 
 def get_positions_sql(message):
     with closing(sqlite3.connect(db_path)) as conn:
         rows = conn.execute(
-            "SELECT id, asset, amount, price FROM holdings WHERE telegram_id = ?",
+            "SELECT id, coin_id, ticker, amount, price FROM holdings WHERE telegram_id = ?",
             (message.from_user.id,),
         ).fetchall()
     return rows

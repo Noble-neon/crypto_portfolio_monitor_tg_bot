@@ -60,8 +60,9 @@ def handle_add(message):
         return
 
     print(coin)
-    db_m.add_asset(message.from_user.id, coin["id"], amount, price)
+    db_m.add_asset(message.from_user.id, coin["id"], coin['symbol'].upper(), amount, price)
     bot.reply_to( message, f"Added {amount} {coin['name']} ({coin['symbol'].upper()}) at {price}", )
+
 
 @bot.message_handler(commands=["remove"])
 def show_positions_for_remove_call(message):
@@ -72,9 +73,9 @@ def show_positions_for_remove_call(message):
         return
 
     keyboard = InlineKeyboardMarkup()
-    for buy_id, asset, amount, price in rows:
+    for buy_id, _, ticker, amount, price in rows:
         keyboard.add(InlineKeyboardButton(
-            f"{asset}: {amount}, {price}",
+            f"{ticker}: {amount}, {price}",
             callback_data=f'rm:{buy_id}',
         ))
     bot.send_message(message.chat.id, "Which one to remove?", reply_markup=keyboard)
@@ -101,8 +102,8 @@ def show_positions(message):
 
     lines = ["<b>Positions</b>"]
 
-    for buy_id, asset, amount, price in rows:
-        safe_asset = html.escape(str(asset))
+    for buy_id, asset, ticker, amount, price in rows:
+        safe_asset = html.escape(str(ticker))
         lines.append(f"<code>{safe_asset}</code>  {amount}  at {price}")
 
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
