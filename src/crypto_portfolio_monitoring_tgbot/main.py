@@ -1,7 +1,9 @@
 import os
+from asyncio import print_call_graph
+
 from dotenv import load_dotenv
 import telebot
-import sqlite3
+
 import database_manager as db_m
 
 load_dotenv()
@@ -43,6 +45,28 @@ def handle_add(message):
     bot.reply_to(message, f"Added {amount} {asset.upper()} at {price}")
 
 
+
+@bot.message_handler(commands=["remove"])
+def handle_remove(message):
+    try:
+        txt =  message.text.split()
+        asset = txt[1]
+        amount = txt[2]
+
+        try:
+            price = txt[3]
+            price = float(price)
+        except IndexError:
+            price = None
+
+        amount = float(amount)
+    except ValueError:
+        bot.reply_to(message, "Usage: /remove <asset> <amount> <price>")
+        return
+    db_m.remove_asset(message.from_user.id, asset.upper(), amount)
+    bot.reply_to(message, f"Removed {amount} {asset.upper()} at {price} from portfolio")
+
+db_m.print_all_users()
 bot.infinity_polling()
 """@bot.message_handler(content_types=["text"])
 def handle_text(message):

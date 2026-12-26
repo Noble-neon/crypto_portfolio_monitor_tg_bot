@@ -44,3 +44,14 @@ def add_asset(tg_id, asset, amount, price):
         INSERT INTO holdings(telegram_id, asset, amount, price) VALUES (?,?,?,?)""",
                      (tg_id, asset, amount, price),
                      )
+
+def remove_asset(tg_id, asset, buy_id=None):
+    query = "DELETE FROM holdings WHERE telegram_id = ? AND asset = ?"
+    params = [tg_id, asset]
+
+    if buy_id is not None:
+        query += " AND id = ?"
+        params.append(buy_id)
+
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        return conn.execute(query, params).rowcount  # rows deleted
