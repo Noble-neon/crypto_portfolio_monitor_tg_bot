@@ -37,8 +37,8 @@ def search_coins(text):
     exact_matches = []
 
     for coin in coins:
-        symbol = str(coin.get("symbol", "")).lower()
-        if symbol == normalized:
+        keys = (coin.get("symbol"), coin.get("name"), coin.get("id"))
+        if normalized in (str(k).lower() for k in keys):
             exact_matches.append(coin)
 
     candidates = exact_matches if exact_matches else coins

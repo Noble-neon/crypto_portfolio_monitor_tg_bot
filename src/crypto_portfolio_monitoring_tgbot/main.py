@@ -44,19 +44,24 @@ def handle_add(message):
 
     coins = prices.search_coins(asset)
     print(coins)
+
     if coins is None:   # the request failed
         bot.reply_to(message, "Price service is unavailable, try again in a minute.")
         return
 
-    coin = next((c for c in coins if c["symbol"].lower() == asset.lower()), None)
-    if coin is None:    # no exact symbol match
-        bot.reply_to(message, "Coin not found, use its symbol (e.g. BTC).")
+    query = asset.lower()
+    coin = next(
+        (c for c in coins
+         if query in (c["symbol"].lower(), c["name"].lower(), c["id"].lower())),
+        None,
+    )
+    if coin is None:
+        bot.reply_to(message, "No exact match, try the ticker (e.g. BTC).")
         return
 
-    symbol = coin["symbol"].upper()
-    db_m.add_asset(message.from_user.id, symbol, amount, price)
-    bot.reply_to(message, f"Added {amount} {symbol} at {price}")
-
+    print(coin)
+    db_m.add_asset(message.from_user.id, coin["id"], amount, price)
+    bot.reply_to( message, f"Added {amount} {coin['name']} ({coin['symbol'].upper()}) at {price}", )
 
 @bot.message_handler(commands=["remove"])
 def show_positions_for_remove_call(message):
