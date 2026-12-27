@@ -13,6 +13,7 @@ bot = telebot.TeleBot(API_TOKEN)
 
 db_m.create_table_users()
 db_m.create_table_holdings()
+db_m.create_table_prices()
 
 # handle '/start' and '/help'
 @bot.message_handler(commands=['help'])

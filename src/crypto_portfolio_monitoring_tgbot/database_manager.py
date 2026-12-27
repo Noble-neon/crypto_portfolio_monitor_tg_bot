@@ -44,6 +44,29 @@ def add_asset(tg_id, coin_id, ticker, amount, price):
                      (tg_id, coin_id, ticker, amount, price),
                      )
 
+def create_table_prices():
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS prices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            coin_id TEXT NOT NULL,
+            price REAL NOT NULL
+        )""")
+
+
+def read_price_sql(coin_id):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        row = conn.execute('SELECT price FROM prices where coin_id = ?', (coin_id, ),
+        ).fetchone()
+    return row[0] if row is not None else None # if it returns 0 it will still return
+
+def update_price_sql(coin_id, price):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        cur = conn.execute(
+        "UPDATE prices SET price = ?  WHERE coin_id = ?",
+        (price, coin_id),
+    )
+    return cur.rowcount
 
 def get_positions_sql(message):
     with closing(sqlite3.connect(db_path)) as conn:
