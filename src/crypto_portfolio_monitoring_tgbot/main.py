@@ -113,5 +113,34 @@ def show_positions(message):
 
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
+@bot.message_handler(commands=["now"])
+def portfolio_now(message):
+    positions = db_m.get_positions_sql(message)
+
+    if not positions:
+        bot.send_message(message.chat.id, "You have no positions.")
+        return
+    print('positions', positions)
+
+    lines = ["<b>Positions and P&L </b>"]
+    total_pnl = 0
+
+    distinct_coins = db_m.get_distinct_coin_ids()
+    prices_dict = prices.get_prices(distinct_coins)
+
+    for id in distinct_coins:
+        db_m.save_price_sql(id, prices_dict[id])
+
+    for _, coin_id, ticker, amount, price_bought  in positions:
+        price_now = db_m.read_price_sql(coin_id)
+        print('price_now', price_now)
+
+        pnl_dollars = round((price_now - price_bought) * amount, 3)
+        total_pnl += pnl_dollars
+
+        safe_asset = html.escape(str(ticker))
+        lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought }        {pnl_dollars}")
+    lines.append(f"TOTAL P&L: {total_pnl}")
+    bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
 bot.infinity_polling()

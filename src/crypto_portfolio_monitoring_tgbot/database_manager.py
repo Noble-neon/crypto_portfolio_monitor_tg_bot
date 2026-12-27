@@ -49,7 +49,7 @@ def create_table_prices():
     with closing(sqlite3.connect(db_path)) as conn, conn:
         conn.execute("""
         CREATE TABLE IF NOT EXISTS prices (
-            coin_id TEXT NOT NULL,
+            coin_id TEXT PRIMARY KEY,
             price REAL NOT NULL,
             fetched_at REAL NOT NULL
         )""")
@@ -75,7 +75,7 @@ def save_price_sql(coin_id, price):
 def update_price_sql(coin_id, price):
     with closing(sqlite3.connect(db_path)) as conn, conn:
         cur = conn.execute(
-        "UPDATE prices SET price = ?  WHERE coin_id = ? AND day = ?",
+        "UPDATE prices SET price = ?  WHERE coin_id = ?",
         (price, coin_id),
     )
     return cur.rowcount
@@ -96,3 +96,8 @@ def delete_position_sql(call, buy_id):
             (buy_id, call.from_user.id),
         ).rowcount
         return deleted
+
+def get_distinct_coin_ids() -> list[str]:
+    with closing(sqlite3.connect(db_path)) as conn:
+        rows = conn.execute("SELECT DISTINCT coin_id FROM holdings").fetchall()
+    return [row[0] for row in rows]
