@@ -1,4 +1,5 @@
 import sqlite3
+import time
 from contextlib import closing
 
 db_path = 'bot.db'
@@ -48,22 +49,33 @@ def create_table_prices():
     with closing(sqlite3.connect(db_path)) as conn, conn:
         conn.execute("""
         CREATE TABLE IF NOT EXISTS prices (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
             coin_id TEXT NOT NULL,
-            price REAL NOT NULL
+            price REAL NOT NULL,
+            fetched_at REAL NOT NULL
         )""")
 
 
-def read_price_sql(coin_id):
-    with closing(sqlite3.connect(db_path)) as conn, conn:
-        row = conn.execute('SELECT price FROM prices where coin_id = ?', (coin_id, ),
+def read_price_sql(coin_id, max_age=60):
+    with closing(sqlite3.connect(db_path)) as conn:
+        row = conn.execute(
+            "SELECT price FROM prices WHERE coin_id = ? AND fetched_at >= ?",
+            (coin_id, time.time() - max_age), # the oldest timestamp it will accept
         ).fetchone()
     return row[0] if row is not None else None # if it returns 0 it will still return
+
+def save_price_sql(coin_id, price):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("""
+        INSERT INTO prices (coin_id, price, fetched_at) VALUES (?, ?, ?)
+        ON CONFLICT(coin_id) DO UPDATE SET
+            price = excluded.price, fetched_at = excluded.fetched_at
+        """, (coin_id, price, time.time()))
+
 
 def update_price_sql(coin_id, price):
     with closing(sqlite3.connect(db_path)) as conn, conn:
         cur = conn.execute(
-        "UPDATE prices SET price = ?  WHERE coin_id = ?",
+        "UPDATE prices SET price = ?  WHERE coin_id = ? AND day = ?",
         (price, coin_id),
     )
     return cur.rowcount
