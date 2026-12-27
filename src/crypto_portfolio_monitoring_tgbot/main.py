@@ -128,19 +128,32 @@ def portfolio_now(message):
     distinct_coins = db_m.get_distinct_coin_ids()
     prices_dict = prices.get_prices(distinct_coins)
 
+    if prices_dict is None:  # the request failed
+        bot.reply_to(message, "Price service is unavailable, try again in a minute.")
+        return
+
     for id in distinct_coins:
         db_m.save_price_sql(id, prices_dict[id])
 
+    missing = False
     for _, coin_id, ticker, amount, price_bought  in positions:
+        safe_asset = html.escape(str(ticker))
         price_now = db_m.read_price_sql(coin_id)
         print('price_now', price_now)
+
+        if price_now is None:  # no price for this coin
+            lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought}  (price unavailable)")
+            missing = True
+            continue
 
         pnl_dollars = round((price_now - price_bought) * amount, 3)
         total_pnl += pnl_dollars
 
-        safe_asset = html.escape(str(ticker))
+
         lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought }        {pnl_dollars}")
-    lines.append(f"TOTAL P&L: {total_pnl}")
+
+    note = " (excluding unavailable prices)" if missing else ""
+    lines.append(f"TOTAL P&L: {total_pnl:+.2f}{note}")
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
 bot.infinity_polling()
