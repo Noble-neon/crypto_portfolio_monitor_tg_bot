@@ -15,10 +15,28 @@ db_m.create_table_users()
 db_m.create_table_holdings()
 db_m.create_table_prices()
 
-# handle '/start' and '/help'
 @bot.message_handler(commands=['help'])
-def send_welcome(message):
-    bot.reply_to(message, """text coming soon!""")
+def send_help(message):
+    bot.reply_to(message, """ Crypto Portfolio Monitor
+
+Commands:
+
+/add TICKER AMOUNT PRICE   to add a coin to your portfolio
+
+Example: /add BTC 0.5 60000 
+Not sure of the ticker? Type a similar name and the bot will check it.
+as an example, for BTC, you can type bitcoin, bitcon, btc, BTc and etc.
+
+/remove TICKER - remove a coin from your portfolio
+
+Example: /remove 
+There will be buttons to remove the exact position
+
+/show - list the coins in your portfolio, and exact prices
+
+/now - see your current profit/loss for each position and total PNL
+
+/help - show this message""")
 
 @bot.message_handler(commands=["start"])
 def handle_start(message):
@@ -28,7 +46,8 @@ def handle_start(message):
 
     db_m.add_user(user_id, first_name)           #add to table
 
-    bot.send_message(chat_id, f"Welcome, {first_name}! Your user ID is {user_id}. Added you to database!")
+    bot.send_message(chat_id, f"""Welcome, {first_name}! This is crypto portfolio monitor bot /help for more,
+                               Added you to database!""")
 
 
 @bot.message_handler(commands=["add"])
