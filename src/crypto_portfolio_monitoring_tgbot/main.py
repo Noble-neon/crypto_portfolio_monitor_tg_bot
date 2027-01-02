@@ -9,6 +9,7 @@ import portfolio_calc
 import formatting
 import threading
 import time
+from datetime import datetime, timezone
 
 load_dotenv()
 
@@ -21,6 +22,7 @@ db_m.create_table_users()
 db_m.create_table_holdings()
 db_m.create_table_prices()
 db_m.create_table_alerts()
+
 
 @bot.message_handler(commands=['help'])
 def send_help(message):
@@ -142,6 +144,7 @@ def show_positions(message):
 
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
+
 def get_current_prices(coin_ids):
     # returns {coin_id: usd_price}, or None if fetch fails
     cached = {coin_id: db_m.read_price_sql(coin_id) for coin_id in coin_ids}
@@ -217,6 +220,23 @@ def check_pnl(user_id, baseline):
         bot.send_message(user_id, f"Alert!: Total PnL moved: {baseline:+.2f}% → {total_pct:+.2f}%")
         db_m.set_baseline(user_id, total_pct)
 
+def send_daily_reports(today):
+    for user_id, _, last_report in db_m.get_alert_users():
+        if last_report == today:
+            continue
+        try:
+            if not db_m.get_positions_sql(user_id):
+                continue
+            text = build_report(user_id)
+            if text is None:
+                continue  # prices unavailable, retried on the next pass
+            bot.send_message(user_id, " <b>DAILY REPORT</b>\n" + text, parse_mode="HTML")
+            db_m.set_last_report(user_id, today)
+        except Exception as e:
+            print("Daily report failed for", user_id, e)
+
+
+
 def alert_loop():
     minute = 0
     while True:
@@ -226,8 +246,12 @@ def alert_loop():
                     check_pnl(user_id, baseline)
                 except Exception as e:
                     print("PnL check failed for", user_id, e)
+        now = datetime.now(timezone.utc)
+        if now.hour == 23 and now.minute >= 57: # a bit before midnight at utc for the user to see the change last day
+            send_daily_reports(now.date().isoformat())    # this loop also send the reports
         minute += 1
         time.sleep(60)
+
 
 
 threading.Thread(target=alert_loop, daemon=True).start() # deamon=True stops the thread if the bot stops

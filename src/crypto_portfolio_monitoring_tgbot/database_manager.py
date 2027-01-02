@@ -129,3 +129,6 @@ def get_alert_users():
 def set_baseline(user_id, pct):
     with closing(sqlite3.connect(db_path)) as conn, conn:
         conn.execute("UPDATE alerts SET baseline = ? WHERE telegram_id = ?", (pct, user_id))
+def set_last_report(user_id, date):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("UPDATE alerts SET last_report = ? WHERE telegram_id = ?", (date, user_id))
