@@ -7,6 +7,8 @@ import  html
 from math import inf
 import portfolio_calc
 import formatting
+import threading
+import time
 
 load_dotenv()
 
@@ -194,4 +196,39 @@ def handle_alerts(message):
     else:
         bot.reply_to(message, "Usage: /alerts on or /alerts off")
 
+
+THRESHOLD = 5  # in percentage points
+
+def check_pnl(user_id, baseline):
+    positions = db_m.get_positions_sql(user_id)
+    if not positions:
+        return
+
+    coin_ids = [coin_id for _, coin_id, *_ in positions]
+    prices_dict = get_current_prices(coin_ids)
+    if prices_dict is None or any(c not in prices_dict for c in coin_ids):
+        return   #  partial total triggers false alert
+
+    total_pct = portfolio_calc.calculate_pnls(positions, prices_dict)[-1]
+    print("check", user_id, "baseline:", baseline, "now:", total_pct)
+    if baseline is None:
+        db_m.set_baseline(user_id, total_pct)
+    elif abs(total_pct - baseline) >= THRESHOLD:
+        bot.send_message(user_id, f"Alert!: Total PnL moved: {baseline:+.2f}% → {total_pct:+.2f}%")
+        db_m.set_baseline(user_id, total_pct)
+
+def alert_loop():
+    minute = 0
+    while True:
+        if minute % 5 == 0: # wakes every 60s and only on every 5th one works, so every 5 minutes
+            for user_id, baseline, _ in db_m.get_alert_users():
+                try:
+                    check_pnl(user_id, baseline)
+                except Exception as e:
+                    print("PnL check failed for", user_id, e)
+        minute += 1
+        time.sleep(60)
+
+
+threading.Thread(target=alert_loop, daemon=True).start() # deamon=True stops the thread if the bot stops
 bot.infinity_polling()

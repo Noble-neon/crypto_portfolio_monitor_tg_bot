@@ -121,3 +121,11 @@ def disable_alerts(user_id):
 def reset_baseline(user_id):
     with closing(sqlite3.connect(db_path)) as conn, conn:
         conn.execute("UPDATE alerts SET baseline = NULL WHERE telegram_id = ?", (user_id,))
+
+def get_alert_users():
+    with closing(sqlite3.connect(db_path)) as conn:
+        return conn.execute("SELECT telegram_id, baseline, last_report FROM alerts").fetchall()
+
+def set_baseline(user_id, pct):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("UPDATE alerts SET baseline = ? WHERE telegram_id = ?", (pct, user_id))
