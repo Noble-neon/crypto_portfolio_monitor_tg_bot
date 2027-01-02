@@ -90,7 +90,7 @@ def handle_add(message):
 
 @bot.message_handler(commands=["remove"])
 def show_positions_for_remove_call(message):
-    rows = db_m.get_positions_sql(message)
+    rows = db_m.get_positions_sql(message.from_user.id)
 
     if not rows:
         bot.send_message(message.chat.id, "You have no positions.")
@@ -122,7 +122,7 @@ def remove_position(call):
 
 @bot.message_handler(commands=["show"])
 def show_positions(message):
-    rows = db_m.get_positions_sql(message)
+    rows = db_m.get_positions_sql(message.from_user.id)
 
     if not rows:
         bot.send_message(message.chat.id, "You have no positions.")
@@ -150,31 +150,31 @@ def get_current_prices(coin_ids):
         db_m.save_price_sql(coin_id, price)
     return fresh
 
+def build_report(user_id):
+    # report text for one user, or None if prices are unavailable
+    positions = db_m.get_positions_sql(user_id)
+    if not positions:
+        return "You have no positions."
+
+    coin_ids = [coin_id for _, coin_id, *_ in positions] # distinct coin_id
+    prices_dict = get_current_prices(coin_ids)
+    if prices_dict is None:
+        return None
+
+    open_prices = {c: prices.get_open_price(c) for c in set(coin_ids)}
+    result = portfolio_calc.calculate_pnls(positions, prices_dict) # res_pnls, total_cost, total_value, total_pnl, total_pct
+    day = portfolio_calc.calculate_day_change(positions, prices_dict, open_prices) # day_pcts, change, total_pct
+
+    return formatting.format_portfolio(*result, *day)
+
 
 @bot.message_handler(commands=["now"])
 def portfolio_now(message):
-    positions = db_m.get_positions_sql(message) # a list of tuples, see the method
-
-    if not positions:
-        bot.send_message(message.chat.id, "You have no positions.")
-        return
-    print('positions', positions)
-
-    coin_ids = [coin_id for _, coin_id, *_ in positions] # distinct coin_ids in positions
-    prices_dict = get_current_prices(coin_ids)
-
-    if prices_dict is None:
+    text = build_report(message.from_user.id)
+    if text is None:
         bot.reply_to(message, "Price service is unavailable, try again later.")
         return
-
-    open_prices = {c: prices.get_open_price(c) for c in set(coin_ids)}
-
-    result = portfolio_calc.calculate_pnls(positions, prices_dict)
-    day = portfolio_calc.calculate_day_change(positions, prices_dict, open_prices)
-    print('main day ', day)
-    text = formatting.format_portfolio(*result, *day)
     bot.send_message(message.chat.id, text, parse_mode="HTML")
-
 
 
 bot.infinity_polling()

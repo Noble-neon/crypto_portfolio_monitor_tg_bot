@@ -80,13 +80,12 @@ def update_price_sql(coin_id, price):
     )
     return cur.rowcount
 
-def get_positions_sql(message):
+def get_positions_sql(user_id):
     with closing(sqlite3.connect(db_path)) as conn:
-        rows = conn.execute(
+        return conn.execute(
             "SELECT id, coin_id, ticker, amount, price FROM holdings WHERE telegram_id = ?",
-            (message.from_user.id,),
+            (user_id,),
         ).fetchall()
-    return rows
 
 
 def delete_position_sql(call, buy_id):
