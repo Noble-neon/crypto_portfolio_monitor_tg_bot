@@ -4,11 +4,14 @@ import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import database_manager as db_m
 import  html
-import prices
 from math import inf
 import portfolio_calc
+import formatting
 
 load_dotenv()
+
+import prices  # this is here because otherwise leds to an error sometimes
+
 API_TOKEN = os.environ["API_TOKEN"]
 bot = telebot.TeleBot(API_TOKEN)
 
@@ -157,32 +160,17 @@ def portfolio_now(message):
         return
     print('positions', positions)
 
-    lines = ["<b>Positions and P&L </b>"]
-
     coin_ids = [coin_id for _, coin_id, *_ in positions]
     prices_dict = get_current_prices(coin_ids)
 
-    if prices_dict is None:  # the request failed
+    if prices_dict is None:
         bot.reply_to(message, "Price service is unavailable, try again later.")
         return
 
-    for coin_id, price in prices_dict.items():
-        db_m.save_price_sql(coin_id, price)
-    missing = False
+    result = portfolio_calc.calculate_pnls(positions, prices_dict)
+    text = formatting.format_portfolio(*result)
+    bot.send_message(message.chat.id, text, parse_mode="HTML")
 
-    res_pnls, total_pnl = portfolio_calc.calculate_pnls(positions, prices_dict)
-    for coin_id, ticker, amount, price_bought, price_now, pnl  in res_pnls:
-        safe_asset = html.escape(str(ticker))
 
-        if price_now is None:  # no price for this coin
-            lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought}  (price unavailable)")
-            missing = True
-            continue
-
-        lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought}        {pnl:+.2f}")
-
-    note = " (excluding unavailable prices)" if missing else ""
-    lines.append(f"TOTAL P&L: {total_pnl:+.2f}{note}")
-    bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
 bot.infinity_polling()

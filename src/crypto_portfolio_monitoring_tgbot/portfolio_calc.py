@@ -1,18 +1,27 @@
 
 
 def calculate_pnls(positions, prices_now):
-    total_pnl = 0
     res_pnls = []
-    for _, coin_id, ticker, amount, price_bought  in positions:
+    total_cost = 0
+    total_value = 0
+
+    for _, coin_id, ticker, amount, price_bought in positions:
         price_now = prices_now.get(coin_id)
 
         if price_now is None:
-            res_pnls.append((coin_id, ticker, amount, price_bought, None, None))
+            res_pnls.append((coin_id, ticker, amount, price_bought, None, None, None))
             continue
-        pnl = amount * (price_now - price_bought)
-        total_pnl += pnl
 
-        res_pnls.append( (coin_id, ticker, amount, price_bought, price_now, pnl))
+        cost = amount * price_bought
+        value = amount * price_now
+        pnl = value - cost
+        total_cost += cost
+        total_value += value
 
-    return res_pnls, total_pnl
+        res_pnls.append((coin_id, ticker, amount, price_bought, price_now, pnl, pnl / cost * 100))
+
+    total_pnl = total_value - total_cost
+    total_pct = total_pnl / total_cost * 100 if total_cost else None  # none: no prices at all
+
+    return res_pnls, total_cost, total_value, total_pnl, total_pct
 
