@@ -6,6 +6,7 @@ import database_manager as db_m
 import  html
 import prices
 from math import inf
+import portfolio_calc
 
 load_dotenv()
 API_TOKEN = os.environ["API_TOKEN"]
@@ -132,9 +133,11 @@ def show_positions(message):
 
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
+
+
 @bot.message_handler(commands=["now"])
 def portfolio_now(message):
-    positions = db_m.get_positions_sql(message)
+    positions = db_m.get_positions_sql(message) # a list of tuples, see the method'
 
     if not positions:
         bot.send_message(message.chat.id, "You have no positions.")
@@ -142,34 +145,28 @@ def portfolio_now(message):
     print('positions', positions)
 
     lines = ["<b>Positions and P&L </b>"]
-    total_pnl = 0
 
     distinct_coins = db_m.get_distinct_coin_ids()
     prices_dict = prices.get_prices(distinct_coins)
 
     if prices_dict is None:  # the request failed
-        bot.reply_to(message, "Price service is unavailable, try again in a minute.")
+        bot.reply_to(message, "Price service is unavailable, try again later.")
         return
 
-    for id in distinct_coins:
-        db_m.save_price_sql(id, prices_dict[id])
-
+    for coin_id, price in prices_dict.items():
+        db_m.save_price_sql(coin_id, price)
     missing = False
-    for _, coin_id, ticker, amount, price_bought  in positions:
+
+    res_pnls, total_pnl = portfolio_calc.calculate_pnls(positions, prices_dict)
+    for coin_id, ticker, amount, price_bought, price_now, pnl  in res_pnls:
         safe_asset = html.escape(str(ticker))
-        price_now = db_m.read_price_sql(coin_id)
-        print('price_now', price_now)
 
         if price_now is None:  # no price for this coin
             lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought}  (price unavailable)")
             missing = True
             continue
 
-        pnl_dollars = round((price_now - price_bought) * amount, 3)
-        total_pnl += pnl_dollars
-
-
-        lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought }        {pnl_dollars}")
+        lines.append(f"<code>{safe_asset}</code>  {amount}  at {price_bought}        {pnl:+.2f}")
 
     note = " (excluding unavailable prices)" if missing else ""
     lines.append(f"TOTAL P&L: {total_pnl:+.2f}{note}")
