@@ -25,3 +25,21 @@ def calculate_pnls(positions, prices_now):
 
     return res_pnls, total_cost, total_value, total_pnl, total_pct
 
+
+def calculate_day_change(positions, prices_now, prices_open):
+    day_pcts = {}
+    change = 0
+    start_value = 0
+    print('day_change ppp', positions, prices_now, prices_open)
+    for _, coin_id, _, amount, _ in positions:
+        now = prices_now.get(coin_id)
+        start = prices_open.get(coin_id)
+        if now is None or not start:
+            continue
+
+        day_pcts[coin_id] = (now - start) / start * 100
+        change += amount * (now - start)
+        start_value += amount * start
+
+    total_pct = change / start_value * 100 if start_value else None
+    return day_pcts, change, total_pct

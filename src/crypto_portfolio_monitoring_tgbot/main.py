@@ -21,7 +21,7 @@ db_m.create_table_prices()
 
 @bot.message_handler(commands=['help'])
 def send_help(message):
-    bot.reply_to(message, """ Crypto Portfolio Monitor
+    bot.reply_to(message, """ Crypto Portfolio Monitorer Bot
 
 Commands:
 
@@ -153,22 +153,26 @@ def get_current_prices(coin_ids):
 
 @bot.message_handler(commands=["now"])
 def portfolio_now(message):
-    positions = db_m.get_positions_sql(message) # a list of tuples, see the method'
+    positions = db_m.get_positions_sql(message) # a list of tuples, see the method
 
     if not positions:
         bot.send_message(message.chat.id, "You have no positions.")
         return
     print('positions', positions)
 
-    coin_ids = [coin_id for _, coin_id, *_ in positions]
+    coin_ids = [coin_id for _, coin_id, *_ in positions] # distinct coin_ids in positions
     prices_dict = get_current_prices(coin_ids)
 
     if prices_dict is None:
         bot.reply_to(message, "Price service is unavailable, try again later.")
         return
 
+    open_prices = {c: prices.get_open_price(c) for c in set(coin_ids)}
+
     result = portfolio_calc.calculate_pnls(positions, prices_dict)
-    text = formatting.format_portfolio(*result)
+    day = portfolio_calc.calculate_day_change(positions, prices_dict, open_prices)
+    print('main day ', day)
+    text = formatting.format_portfolio(*result, *day)
     bot.send_message(message.chat.id, text, parse_mode="HTML")
 
 

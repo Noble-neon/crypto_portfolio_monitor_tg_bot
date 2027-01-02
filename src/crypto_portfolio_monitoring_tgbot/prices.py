@@ -1,5 +1,6 @@
 import os
 import requests
+from datetime import datetime, timezone
 
 api_key = os.getenv('CG_API', '').strip()
 header_name = "x-cg-demo-api-key"
@@ -77,4 +78,26 @@ def get_prices(coin_ids):
             prices[coin_id] = info["usd"]
     return prices
 
-get_prices(["bitcoin"])
+
+_open_cache = {}  # {(coin_id, date): price} i decided to not use database for this
+
+def get_open_price(coin_id):
+    """USD price at 00:00 UTC today, or None if unavailable."""
+    date = datetime.now(timezone.utc).strftime("%d-%m-%Y")
+    if (coin_id, date) in _open_cache:
+        return _open_cache[(coin_id, date)]
+
+    try:
+        r = requests.get(
+            f"https://api.coingecko.com/api/v3/coins/{coin_id}/history",
+            params={"date": date, "localization": "false"},
+            headers={"x-cg-demo-api-key": os.environ["CG_API"]},
+            timeout=10,
+        )
+        r.raise_for_status()
+        price = r.json()["market_data"]["current_price"]["usd"]
+    except (requests.RequestException, KeyError, ValueError):
+        return None  # not cached, so the next /now retries
+
+    _open_cache[(coin_id, date)] = price
+    return price
