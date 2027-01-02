@@ -133,6 +133,19 @@ def show_positions(message):
 
     bot.send_message(message.chat.id, "\n".join(lines), parse_mode="HTML", )
 
+def get_current_prices(coin_ids):
+    # returns {coin_id: usd_price}, or None if fetch fails
+    cached = {coin_id: db_m.read_price_sql(coin_id) for coin_id in coin_ids}
+    if None not in cached.values():
+        return cached  # if everything is fresh no API call
+
+    fresh = prices.get_prices(db_m.get_distinct_coin_ids())
+    if fresh is None:
+        return None
+
+    for coin_id, price in fresh.items():
+        db_m.save_price_sql(coin_id, price)
+    return fresh
 
 
 @bot.message_handler(commands=["now"])
@@ -146,8 +159,8 @@ def portfolio_now(message):
 
     lines = ["<b>Positions and P&L </b>"]
 
-    distinct_coins = db_m.get_distinct_coin_ids()
-    prices_dict = prices.get_prices(distinct_coins)
+    coin_ids = [coin_id for _, coin_id, *_ in positions]
+    prices_dict = get_current_prices(coin_ids)
 
     if prices_dict is None:  # the request failed
         bot.reply_to(message, "Price service is unavailable, try again later.")
