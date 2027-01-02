@@ -100,3 +100,24 @@ def get_distinct_coin_ids() -> list[str]:
     with closing(sqlite3.connect(db_path)) as conn:
         rows = conn.execute("SELECT DISTINCT coin_id FROM holdings").fetchall()
     return [row[0] for row in rows]
+
+def create_table_alerts():
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("""
+        CREATE TABLE IF NOT EXISTS alerts (
+            telegram_id INTEGER PRIMARY KEY,
+            baseline REAL,
+            last_report TEXT
+        )""")
+
+def enable_alerts(user_id):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("INSERT OR IGNORE INTO alerts (telegram_id) VALUES (?)", (user_id,))
+
+def disable_alerts(user_id):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("DELETE FROM alerts WHERE telegram_id = ?", (user_id,))
+
+def reset_baseline(user_id):
+    with closing(sqlite3.connect(db_path)) as conn, conn:
+        conn.execute("UPDATE alerts SET baseline = NULL WHERE telegram_id = ?", (user_id,))

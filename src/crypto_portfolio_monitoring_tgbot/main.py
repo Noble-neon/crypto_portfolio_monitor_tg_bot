@@ -18,6 +18,7 @@ bot = telebot.TeleBot(API_TOKEN)
 db_m.create_table_users()
 db_m.create_table_holdings()
 db_m.create_table_prices()
+db_m.create_table_alerts()
 
 @bot.message_handler(commands=['help'])
 def send_help(message):
@@ -87,6 +88,7 @@ def handle_add(message):
     db_m.add_asset(message.from_user.id, coin["id"], coin['symbol'].upper(), amount, price)
     bot.reply_to( message, f"Added {amount} {coin['name']} ({coin['symbol'].upper()}) at {price}", )
 
+    db_m.reset_baseline(message.from_user.id) # adding new positions changes the baseline for alerts
 
 @bot.message_handler(commands=["remove"])
 def show_positions_for_remove_call(message):
@@ -117,6 +119,8 @@ def remove_position(call):
         call.message.chat.id,
         call.message.message_id,
     )
+    if deleted != 0:
+        db_m.reset_baseline(call.from_user.id)  # removing positions affects the baseline
 
 
 
@@ -176,5 +180,18 @@ def portfolio_now(message):
         return
     bot.send_message(message.chat.id, text, parse_mode="HTML")
 
+@bot.message_handler(commands=["alerts"])
+def handle_alerts(message):
+    args = message.text.split()[1:]
+    user_id = message.from_user.id
+
+    if args == ["on"]:
+        db_m.enable_alerts(user_id)
+        bot.reply_to(message, "Alerts are on.")
+    elif args == ["off"]:
+        db_m.disable_alerts(user_id)
+        bot.reply_to(message, "Alerts are off.")
+    else:
+        bot.reply_to(message, "Usage: /alerts on or /alerts off")
 
 bot.infinity_polling()
